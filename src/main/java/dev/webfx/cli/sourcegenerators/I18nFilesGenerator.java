@@ -19,6 +19,7 @@ import dev.webfx.platform.util.tuples.Pair;
 import javax.lang.model.SourceVersion;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -133,8 +134,11 @@ public final class I18nFilesGenerator {
     private static void collectI18nDictionaries(String moduleName, Path webfxPath, Map<String, ConfigMerge> i18nMerges) {
         Path webfxI18nDirectory = webfxPath.resolve("i18n/");
         if (Files.isDirectory(webfxI18nDirectory)) {
+            // Sorted: see RootConfigFileGenerator. Files.walk order is the filesystem's, and it decides
+            // which file's value for a repeated key survives the merge.
             ReusableStream.create(() -> SplitFiles.uncheckedWalk(webfxI18nDirectory))
                 .filter(AstUtil.AST_FILE_MATCHER::matches)
+                .sorted(Comparator.comparing(Path::toString))
                 .forEach(path -> {
                     Config i18nObject = I18N_CACHE.get(path);
                     if (i18nObject == null) {

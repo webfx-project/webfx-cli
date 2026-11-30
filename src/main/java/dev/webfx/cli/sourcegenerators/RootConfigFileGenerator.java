@@ -12,6 +12,7 @@ import dev.webfx.platform.util.tuples.Pair;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -40,8 +41,15 @@ public final class RootConfigFileGenerator {
             // Conf collection
                 Path webfxConfDirectory = webfxPath.resolve("conf/");
                 if (Files.isDirectory(webfxConfDirectory)) {
+                    // SORTED, because Files.walk yields entries in filesystem directory order and that
+                    // order is nobody's decision. It decides the order these files are MERGED, so it
+                    // decides both the key order of the generated file -- which showed up as a diff
+                    // appearing and disappearing with no content change -- and, where two files in one
+                    // directory set the same key, which one wins. The second is the reason this is worth
+                    // fixing rather than tolerating.
                     ReusableStream.create(() -> SplitFiles.uncheckedWalk(webfxConfDirectory))
                             .filter(AstUtil.AST_FILE_MATCHER::matches)
+                            .sorted(Comparator.comparing(Path::toString))
                             .forEach(path -> {
                                 Config config = CONFIG_CACHE.get(path);
                                 if (config == null) {

@@ -14,6 +14,7 @@ import javax.lang.model.SourceVersion;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.nio.file.PathMatcher;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,8 +49,11 @@ public final class CssFilesGenerator {
         moduleWebFxPaths.forEach((moduleName, webfxPath) -> {
             Path webfxCssDirectory = webfxPath.resolve("css");
             if (Files.isDirectory(webfxCssDirectory)) {
+                // Sorted: see RootConfigFileGenerator. For CSS the merge order is also the CASCADE
+                // order, so leaving it to the filesystem leaves which rule wins to the filesystem.
                 ReusableStream.create(() -> SplitFiles.uncheckedWalk(webfxCssDirectory))
                     .filter(CSS_FILE_MATCHER::matches)
+                    .sorted(Comparator.comparing(Path::toString))
                     .forEach(path -> {
                         Path relativeCssPath = webfxCssDirectory.relativize(path);
                         String fileName = relativeCssPath.getFileName().toString();
@@ -177,8 +181,10 @@ public final class CssFilesGenerator {
         Set<String> cssClasses = new HashSet<>();
         Set<String> cssIds = new HashSet<>();
 
+        // Sorted, as above.
         ReusableStream.create(() -> SplitFiles.uncheckedWalk(webfxCssDirectory))
             .filter(CSS_FILE_MATCHER::matches)
+            .sorted(Comparator.comparing(Path::toString))
             .forEach(path -> {
                 String fileName = path.getFileName().toString();
                 if (fileName.contains("webfx@") || fileName.contains("fxweb@") || fileName.contains("javafx@")) {
