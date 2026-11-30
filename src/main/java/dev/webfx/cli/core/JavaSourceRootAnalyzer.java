@@ -286,6 +286,12 @@ public final class JavaSourceRootAnalyzer {
                     // to have a required provider that is a plugin, but for this to happen, it must be
                     // explicitly included in the project).
                     .filter(pm -> !SpecificModules.isPluginModule(pm.getName()))
+                    // Excluding executable modules: nothing can depend on an executable, so one can never
+                    // be a correct answer here. Without this, an executable that declares a provider
+                    // becomes a candidate for every other target-compatible executable in the repository,
+                    // and the result is a silent one — the other executables simply gain a dependency on
+                    // it, and their generated resources (i18n bundles in particular) change with it.
+                    .filter(pm -> !pm.isExecutable())
                     .filter(pm -> pm.isCompatibleWithTargetModule(getProjectModule()))
             )
             .distinct()
